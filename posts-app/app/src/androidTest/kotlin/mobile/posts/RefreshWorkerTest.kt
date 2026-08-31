@@ -37,7 +37,7 @@ class RefreshWorkerTest {
     fun tearDown() = db.close()
 
     private class FakeApi(val result: Result<List<PostDto>>) : PostsApi {
-        override suspend fun getPosts(): List<PostDto> = result.getOrThrow()
+        override suspend fun getPosts(): PostsResponse = PostsResponse(result.getOrThrow())
     }
 
     /** A factory that injects the given repository into the worker (what HiltWorkerFactory does in production). */

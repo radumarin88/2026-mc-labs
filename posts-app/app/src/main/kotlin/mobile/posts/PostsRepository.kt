@@ -29,7 +29,7 @@ class PostsRepository @Inject constructor(
         dao.observeBookmarkIds().map { ids -> ids.toSet() }
 
     suspend fun refresh() {
-        dao.upsertPosts(api.getPosts().map(PostDto::toEntity))
+        dao.upsertPosts(api.getPosts().posts.map(PostDto::toEntity))
     }
 
     suspend fun setBookmarked(id: Int, bookmarked: Boolean) {

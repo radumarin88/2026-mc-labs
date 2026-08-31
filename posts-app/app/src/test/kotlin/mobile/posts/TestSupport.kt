@@ -14,7 +14,7 @@ import org.junit.runner.Description
 /** A fake API that never touches the network, so tests are fast and deterministic. Provided. */
 class FakePostsApi : PostsApi {
     var result: Result<List<PostDto>> = Result.success(emptyList())
-    override suspend fun getPosts(): List<PostDto> = result.getOrThrow()
+    override suspend fun getPosts(): PostsResponse = PostsResponse(result.getOrThrow())
 }
 
 /**
@@ -43,6 +43,16 @@ class FakePostsDao : PostsDao {
     override suspend fun removeBookmark(id: Int) {
         bookmarks.update { it - id }
     }
+}
+
+/**
+ * A fake translator so the ViewModel can be tested on the JVM without ML Kit or a device. The real
+ * on-device translation is checked separately by the instrumented MlKitTranslatorTest. Provided.
+ */
+class FakePostTranslator : PostTranslator {
+    var result: Result<TranslationResult> = Result.success(TranslationResult("en", "translated"))
+    override suspend fun identifyLanguage(text: String): String = result.getOrThrow().sourceLanguage
+    override suspend fun translate(text: String, targetLanguage: String): TranslationResult = result.getOrThrow()
 }
 
 /** Swaps Dispatchers.Main for a test dispatcher so viewModelScope coroutines run under the test. */

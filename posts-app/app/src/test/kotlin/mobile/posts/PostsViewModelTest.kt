@@ -26,7 +26,8 @@ class PostsViewModelTest {
     private fun viewModel(
         api: FakePostsApi = FakePostsApi().apply { result = Result.success(sample) },
         dao: FakePostsDao = FakePostsDao(),
-    ) = PostsViewModel(PostsRepository(dao, api))
+        translator: PostTranslator = FakePostTranslator(),
+    ) = PostsViewModel(PostsRepository(dao, api), translator)
 
     @Test
     fun `refresh loads posts from the network into the database and the state observes them`() = runTest {
@@ -71,5 +72,30 @@ class PostsViewModelTest {
         advanceUntilIdle()
         vm.setQuery("room")
         assertEquals(listOf(2), vm.uiState.value.visiblePosts.map { it.id })
+    }
+
+    @Test
+    fun `translate stores the on-device translation for that post`() = runTest {
+        val translator = FakePostTranslator().apply {
+            result = Result.success(TranslationResult(sourceLanguage = "en", translatedText = "concurrencia estructurada"))
+        }
+        val vm = viewModel(translator = translator)
+        advanceUntilIdle()
+        vm.translate(1)
+        advanceUntilIdle()
+        val done = vm.uiState.value.translations[1] as TranslationUiState.Done
+        assertEquals("en", done.sourceLanguage)
+        assertEquals("concurrencia estructurada", done.text)
+    }
+
+    @Test
+    fun `a failing translation is reported per post`() = runTest {
+        val translator = FakePostTranslator().apply { result = Result.failure(RuntimeException("model unavailable")) }
+        val vm = viewModel(translator = translator)
+        advanceUntilIdle()
+        vm.translate(2)
+        advanceUntilIdle()
+        val failed = vm.uiState.value.translations[2] as TranslationUiState.Failed
+        assertEquals("model unavailable", failed.message)
     }
 }

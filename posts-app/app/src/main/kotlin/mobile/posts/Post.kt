@@ -14,6 +14,15 @@ data class PostDto(
 )
 
 /**
+ * DummyJSON wraps the list: GET /posts -> { "posts": [...], "total", "skip", "limit" }.
+ * The extra fields are ignored (Json { ignoreUnknownKeys = true } in the module).
+ */
+@Serializable
+data class PostsResponse(
+    val posts: List<PostDto>,
+)
+
+/**
  * The DOMAIN model the rest of the app uses. Kept separate from [PostDto] so the app does not depend
  * on the server's JSON shape; the repository maps at the boundary.
  */

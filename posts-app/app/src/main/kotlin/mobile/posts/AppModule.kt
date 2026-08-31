@@ -41,9 +41,13 @@ object AppModule {
     fun providePostsApi(): PostsApi {
         val json = Json { ignoreUnknownKeys = true }
         return Retrofit.Builder()
-            .baseUrl("https://jsonplaceholder.typicode.com/")
+            .baseUrl("https://dummyjson.com/")
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
             .build()
             .create(PostsApi::class.java)
     }
+
+    // Exercise 3. Place the computation on-device: add a @Provides that binds PostTranslator to
+    // MlKitTranslator. This one line IS the placement decision. Until it exists, Hilt cannot build the
+    // graph, because the ViewModel asks for PostTranslator and nothing provides it (see docs/lab10.md).
 }

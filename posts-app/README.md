@@ -15,6 +15,7 @@ a layer was built.
 - Lab 7, Offline-first (WorkManager): [docs/lab7.md](docs/lab7.md)
 - Lab 8, Dependency injection (Hilt): [docs/lab8.md](docs/lab8.md)
 - Lab 9, Testing, CI, and CD: [docs/lab9.md](docs/lab9.md)
+- Lab 10, On-device AI and computation placement: [docs/lab10.md](docs/lab10.md)
 
 More guides appear in `docs/` as the course reaches each lab.
 

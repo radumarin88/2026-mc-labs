@@ -47,7 +47,9 @@ fun PostsNavHost(modifier: Modifier = Modifier) {
             PostDetailScreen(
                 post = state.posts.firstOrNull { it.id == postId },
                 bookmarked = postId in state.bookmarkedIds,
+                translation = state.translations[postId],
                 onToggleBookmark = { vm.toggleBookmark(postId) },
+                onTranslate = { vm.translate(postId) },
                 onBack = { navController.popBackStack() },
             )
         }

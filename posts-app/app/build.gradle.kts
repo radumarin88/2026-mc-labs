@@ -96,6 +96,8 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
+    // Lab 10 exercise 1: add the on-device ML Kit deps (translate + language-id + coroutines-play-services)
+    // and the cloud Firebase AI Logic deps (platform(firebase-bom) + firebase-ai + firebase-appcheck-debug).
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)

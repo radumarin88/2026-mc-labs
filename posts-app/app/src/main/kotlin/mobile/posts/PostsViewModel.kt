@@ -11,9 +11,21 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
+ * The per-post state of the on-device translation feature (Lab 10). A post is untranslated until the
+ * user asks; then it is in progress, then either translated (with the language ML Kit detected) or
+ * failed. Kept per-post so each row translates independently.
+ */
+sealed interface TranslationUiState {
+    data object InProgress : TranslationUiState
+    data class Done(val sourceLanguage: String, val text: String) : TranslationUiState
+    data class Failed(val message: String) : TranslationUiState
+}
+
+/**
  * The complete, immutable screen state. The posts and the bookmarked ids now come from the database
  * (Lab 6); the search query and filter are transient UI state. [visiblePosts] and [bookmarkCount] are
- * DERIVED. [isLoading] / [errorMessage] describe the network refresh.
+ * DERIVED. [isLoading] / [errorMessage] describe the network refresh. [translations] holds the
+ * on-device translation state per post id (Lab 10); [targetLanguage] is the language to translate into.
  */
 data class PostsUiState(
     val posts: List<Post> = emptyList(),
@@ -22,6 +34,8 @@ data class PostsUiState(
     val showBookmarkedOnly: Boolean = false,
     val isLoading: Boolean = false,
     val errorMessage: String? = null,
+    val targetLanguage: String = "es",
+    val translations: Map<Int, TranslationUiState> = emptyMap(),
 ) {
     val visiblePosts: List<Post>
         get() = posts.filter { post ->
@@ -51,6 +65,7 @@ data class PostsUiState(
 @HiltViewModel
 class PostsViewModel @Inject constructor(
     private val repository: PostsRepository,
+    private val translator: PostTranslator,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PostsUiState(isLoading = true))
@@ -86,6 +101,21 @@ class PostsViewModel @Inject constructor(
         viewModelScope.launch {
             repository.setBookmarked(id, bookmarked = id !in _uiState.value.bookmarkedIds)
         }
+    }
+
+    /**
+     * Exercise 4. Translate one post's body ON-DEVICE into [PostsUiState.targetLanguage].
+     *
+     * The heavy work happens behind the injected [translator] ([PostTranslator]), so this ViewModel
+     * neither knows nor cares that the computation runs on the device rather than in the cloud; that
+     * placement is chosen in the graph (exercise 3).
+     *
+     * Implement it: find the post by id; in viewModelScope, set its [translations] entry to
+     * InProgress, then try translator.translate(post.body, targetLanguage) and store
+     * Done(sourceLanguage, translatedText), or Failed(message) if it throws.
+     */
+    fun translate(postId: Int) {
+        TODO("Lab 10 exercise 4: translate the post on-device and store the per-post result in state")
     }
 
     fun setQuery(query: String) {

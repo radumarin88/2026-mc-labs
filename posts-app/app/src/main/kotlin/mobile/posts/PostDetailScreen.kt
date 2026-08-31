@@ -27,7 +27,9 @@ import coil3.compose.AsyncImage
 fun PostDetailScreen(
     post: Post?,
     bookmarked: Boolean,
+    translation: TranslationUiState?,
     onToggleBookmark: () -> Unit,
+    onTranslate: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -49,5 +51,7 @@ fun PostDetailScreen(
         Text(text = post.title, style = MaterialTheme.typography.headlineSmall)
         Text(text = post.body, style = MaterialTheme.typography.bodyLarge)
         Button(onClick = onToggleBookmark) { Text(if (bookmarked) "Saved" else "Save") }
+        // Exercise 5: add a "Translate" button that calls onTranslate(), and render [translation]
+        // (spinner while InProgress, "From <lang>: <text>" when Done, the message when Failed).
     }
 }
