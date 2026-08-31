@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,8 +52,35 @@ fun PostDetailScreen(
         )
         Text(text = post.title, style = MaterialTheme.typography.headlineSmall)
         Text(text = post.body, style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = onToggleBookmark) { Text(if (bookmarked) "Saved" else "Save") }
-        // Exercise 5: add a "Translate" button that calls onTranslate(), and render [translation]
-        // (spinner while InProgress, "From <lang>: <text>" when Done, the message when Failed).
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onToggleBookmark) { Text(if (bookmarked) "Saved" else "Save") }
+            TextButton(onClick = onTranslate) { Text("Translate") }
+        }
+        PostTranslation(translation)
+    }
+}
+
+/**
+ * Renders the on-device translation state (Lab 10): nothing until asked, a spinner while ML Kit works,
+ * the translated text (labelled with the detected source language) on success, or the error on failure.
+ */
+@Composable
+private fun PostTranslation(state: TranslationUiState?) {
+    when (state) {
+        null -> Unit
+        TranslationUiState.InProgress ->
+            CircularProgressIndicator(modifier = Modifier.padding(vertical = 4.dp))
+        is TranslationUiState.Done ->
+            Text(
+                text = "From ${state.sourceLanguage}: ${state.text}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        is TranslationUiState.Failed ->
+            Text(
+                text = "Translation failed: ${state.message}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
     }
 }

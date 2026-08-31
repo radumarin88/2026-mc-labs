@@ -104,18 +104,22 @@ class PostsViewModel @Inject constructor(
     }
 
     /**
-     * Exercise 4. Translate one post's body ON-DEVICE into [PostsUiState.targetLanguage].
-     *
-     * The heavy work happens behind the injected [translator] ([PostTranslator]), so this ViewModel
-     * neither knows nor cares that the computation runs on the device rather than in the cloud; that
-     * placement is chosen in the graph (exercise 3).
-     *
-     * Implement it: find the post by id; in viewModelScope, set its [translations] entry to
-     * InProgress, then try translator.translate(post.body, targetLanguage) and store
-     * Done(sourceLanguage, translatedText), or Failed(message) if it throws.
+     * Translate one post's body ON-DEVICE into [PostsUiState.targetLanguage] (Lab 10). The heavy work
+     * happens behind the [PostTranslator] interface, so this ViewModel neither knows nor cares that the
+     * computation runs on the device rather than in the cloud; that placement is chosen in the graph.
      */
     fun translate(postId: Int) {
-        TODO("Lab 10 exercise 4: translate the post on-device and store the per-post result in state")
+        val post = _uiState.value.posts.firstOrNull { it.id == postId } ?: return
+        viewModelScope.launch {
+            _uiState.update { it.copy(translations = it.translations + (postId to TranslationUiState.InProgress)) }
+            val outcome = try {
+                val result = translator.translate(post.body, _uiState.value.targetLanguage)
+                TranslationUiState.Done(result.sourceLanguage, result.translatedText)
+            } catch (e: Exception) {
+                TranslationUiState.Failed(e.message ?: "Could not translate")
+            }
+            _uiState.update { it.copy(translations = it.translations + (postId to outcome)) }
+        }
     }
 
     fun setQuery(query: String) {

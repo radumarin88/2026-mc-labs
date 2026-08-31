@@ -96,8 +96,14 @@ dependencies {
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.hilt.work)
     ksp(libs.androidx.hilt.compiler)
-    // Lab 10 exercise 1: add the on-device ML Kit deps (translate + language-id + coroutines-play-services)
-    // and the cloud Firebase AI Logic deps (platform(firebase-bom) + firebase-ai + firebase-appcheck-debug).
+    implementation(libs.mlkit.translate)
+    implementation(libs.mlkit.language.id)
+    implementation(libs.kotlinx.coroutines.play.services)
+    // The cloud path, for the side-by-side comparison (Firebase AI Logic / Gemini). Compiles without a
+    // google-services.json; only a live call needs a Firebase project. See docs/lab10.md, Part 4.
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.ai)
+    implementation(libs.firebase.appcheck.debug)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)

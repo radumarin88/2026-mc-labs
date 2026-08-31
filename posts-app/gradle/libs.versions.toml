@@ -19,7 +19,9 @@ work = "2.12.0"
 hilt = "2.60.1"
 hiltExt = "1.4.0"
 firebaseAppdistribution = "5.3.0"
-# Lab 10 exercise 1: add versions for ML Kit (translate + language-id) and the Firebase BoM here.
+mlkitTranslate = "17.0.3"
+mlkitLanguageId = "17.0.6"
+firebaseBom = "34.18.0"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
@@ -49,12 +51,15 @@ androidx-hilt-work = { module = "androidx.hilt:hilt-work", version.ref = "hiltEx
 androidx-hilt-compiler = { module = "androidx.hilt:hilt-compiler", version.ref = "hiltExt" }
 junit = { module = "junit:junit", version.ref = "junit" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 androidx-test-ext-junit = { module = "androidx.test.ext:junit", version.ref = "androidxTestJunit" }
 androidx-test-runner = { module = "androidx.test:runner", version.ref = "androidxTestRunner" }
-# Lab 10 exercise 1: add library entries for mlkit-translate, mlkit-language-id,
-# kotlinx-coroutines-play-services, and the Firebase AI Logic libs (firebase-bom, firebase-ai,
-# firebase-appcheck-debug) here (see docs/lab10.md).
+mlkit-translate = { module = "com.google.mlkit:translate", version.ref = "mlkitTranslate" }
+mlkit-language-id = { module = "com.google.mlkit:language-id", version.ref = "mlkitLanguageId" }
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+firebase-ai = { module = "com.google.firebase:firebase-ai" }
+firebase-appcheck-debug = { module = "com.google.firebase:firebase-appcheck-debug" }
 compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
 compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 

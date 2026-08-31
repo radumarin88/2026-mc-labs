@@ -47,7 +47,12 @@ object AppModule {
             .create(PostsApi::class.java)
     }
 
-    // Exercise 3. Place the computation on-device: add a @Provides that binds PostTranslator to
-    // MlKitTranslator. This one line IS the placement decision. Until it exists, Hilt cannot build the
-    // graph, because the ViewModel asks for PostTranslator and nothing provides it (see docs/lab10.md).
+    /**
+     * The on-device translator (Lab 10). This one @Provides line is the whole COMPUTATION-PLACEMENT
+     * decision: bind the app's [PostTranslator] to the ML Kit (on-device) implementation. Swapping it
+     * for a cloud implementation would change where the inference runs without touching the ViewModel.
+     */
+    @Provides
+    @Singleton
+    fun providePostTranslator(impl: MlKitTranslator): PostTranslator = impl
 }

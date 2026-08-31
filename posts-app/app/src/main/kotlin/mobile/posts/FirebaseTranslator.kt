@@ -1,25 +1,43 @@
 package mobile.posts
 
+import com.google.firebase.Firebase
+import com.google.firebase.ai.ai
+import com.google.firebase.ai.type.GenerativeBackend
 import javax.inject.Inject
 
 /**
- * Exercise 3. The CLOUD implementation of [PostTranslator], for the side-by-side comparison.
+ * The CLOUD implementation of [PostTranslator] (Lab 10 exercise 3).
  *
- * Implement it with Firebase AI Logic (add the Firebase dependencies in exercise 1 first):
- *   - get a model: Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel("gemini-3.7-flash")
- *   - identifyLanguage(text): prompt the model to reply with only the text's BCP-47 code; read response.text.
- *   - translate(text, targetLanguage): prompt the model to translate the text into targetLanguage; read
- *     response.text. Return TranslationResult(sourceLanguage, translatedText).
+ * It calls Gemini through Firebase AI Logic: the text is sent over the network to a large general model
+ * that is prompted to translate. Contrast [MlKitTranslator], which runs a dedicated translation model
+ * entirely ON the device. Same interface, opposite placement: this one needs the network, sends the
+ * post's text off the device, and costs per call, but reaches far more languages and higher quality.
  *
- * This class compiles once the Firebase deps are added; a LIVE call needs your own Firebase project
- * (exercise 8, see docs/lab10.md, Part 2 "Setting up Firebase AI Logic"). Contrast [MlKitTranslator],
- * which runs entirely ON the device. Same interface, opposite placement.
+ * This class compiles without any Firebase setup; a live call needs your own Firebase project (a
+ * google-services.json and App Check, see docs/lab10.md exercise 8). The app binds [MlKitTranslator] by
+ * default; swap the binding in AppModule to run this one.
  */
 class FirebaseTranslator @Inject constructor() : PostTranslator {
 
-    override suspend fun identifyLanguage(text: String): String =
-        TODO("Lab 10 exercise 3: identify the language with Gemini via Firebase AI Logic")
+    // Firebase.ai(...) uses the free Gemini Developer API backend. gemini-3.7-flash is the current
+    // default fast model (verify the id before a run; Firebase ships roughly monthly).
+    private val model = Firebase.ai(backend = GenerativeBackend.googleAI())
+        .generativeModel("gemini-3.7-flash")
 
-    override suspend fun translate(text: String, targetLanguage: String): TranslationResult =
-        TODO("Lab 10 exercise 3: translate with Gemini via Firebase AI Logic")
+    override suspend fun identifyLanguage(text: String): String {
+        val response = model.generateContent(
+            "Identify the language of the text below. Reply with only its BCP-47 code " +
+                "(for example 'en' or 'es'), nothing else.\n\n$text"
+        )
+        return response.text?.trim() ?: "und"
+    }
+
+    override suspend fun translate(text: String, targetLanguage: String): TranslationResult {
+        val source = identifyLanguage(text)
+        val response = model.generateContent(
+            "Translate the text below into the language with BCP-47 code '$targetLanguage'. " +
+                "Reply with only the translation, no quotes and no explanation.\n\n$text"
+        )
+        return TranslationResult(sourceLanguage = source, translatedText = response.text?.trim().orEmpty())
+    }
 }
