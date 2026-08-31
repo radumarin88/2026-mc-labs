@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    // Exercise 3: add the Firebase App Distribution plugin alias here (see docs/lab9.md).
 }
 
 android {
@@ -19,9 +20,27 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release signing from the environment (Lab 9 CD). When a keystore is supplied (KEYSTORE_FILE plus the
+    // passwords, for example decoded from a CI secret), the release build is signed and installable. With no
+    // keystore set, the build stays unsigned, so local and CI builds still work with no secrets at all.
+    val keystoreFile = System.getenv("KEYSTORE_FILE")
+    signingConfigs {
+        if (keystoreFile != null) {
+            create("release") {
+                storeFile = file(keystoreFile)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (keystoreFile != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
@@ -40,6 +59,10 @@ kotlin {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
+
+// Exercise 3 (Continuous DELIVERY): once you add the Firebase App Distribution plugin above, configure it
+// with a `firebaseAppDistributionDefault { }` block here (appId from FIREBASE_APP_ID, groups, artifactType).
+// See docs/lab9.md, Part 3 exercise 3 and Part 4.
 
 dependencies {
     implementation(platform(libs.compose.bom))

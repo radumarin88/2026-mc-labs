@@ -12,6 +12,7 @@ This repository holds the course labs, one folder per lab. Each lab is a self-co
 | 6 | [`posts-app`](posts-app) | Persistence (Room, Flow) | Android Studio |
 | 7 | [`posts-app`](posts-app) | Offline-first (WorkManager) | Android Studio |
 | 8 | [`posts-app`](posts-app) | Dependency injection (Hilt) | Android Studio |
+| 9 | [`posts-app`](posts-app) | Testing, CI, and CD | Android Studio |
 
 Labs 4 to 10 all live in the one `posts-app` folder, which grows a layer each lab.
 

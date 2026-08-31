@@ -1,0 +1,49 @@
+# Exercise 2. Continuous Integration for the Posts app. See docs/lab9.md, Part 2 "Anatomy of a
+# GitHub Actions workflow" and exercise 2. Fill in the steps of each job (the structure is scaffolded).
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+jobs:
+  # The fast gate: JVM unit tests and lint. No device; a few minutes.
+  unit-tests:
+    name: Unit tests and lint
+    runs-on: ubuntu-latest
+    steps:
+      # TODO: check out the code (actions/checkout), set up JDK 21 Temurin (actions/setup-java),
+      # set up Gradle (gradle/actions/setup-gradle), then run:
+      #   ./gradlew testDebugUnitTest
+      #   ./gradlew lintDebug
+
+  # The slower gate: instrumented tests on an emulator (a separate job so it does not hold up the fast one).
+  instrumented-tests:
+    name: Instrumented tests
+    runs-on: ubuntu-latest
+    steps:
+      # TODO: check out, JDK 21, Gradle, then run ./gradlew connectedDebugAndroidTest inside the
+      # reactivecircus/android-emulator-runner action (api-level: 35, arch: x86_64).
+
+  # Prove the app still builds in release mode (R8 / signing differ from debug). See docs/lab9.md Part 4.
+  release-build:
+    name: Release build
+    runs-on: ubuntu-latest
+    steps:
+      # TODO: check out, JDK 21, Gradle, then run ./gradlew assembleRelease
+
+  # Exercise 3 (Continuous DELIVERY): on a push to main, ship the release to testers with the App
+  # Distribution Gradle task. Gate the upload on the FIREBASE_APP_ID secret so CI stays green until
+  # you set up a Firebase project. See docs/lab9.md, Part 3 exercise 3 and Part 4.
+  distribute:
+    name: Distribute to testers
+    needs: release-build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      # TODO: put FIREBASE_APP_ID (from secrets) + a GOOGLE_APPLICATION_CREDENTIALS file path in the job env;
+      # check out, JDK 21, Gradle; then in ONE step guarded by `if: env.FIREBASE_APP_ID != ''` (and carrying the
+      # KEYSTORE_* signing secrets in its env), write the FIREBASE_SERVICE_ACCOUNT secret to that file, decode
+      # KEYSTORE_BASE64 to a file and export KEYSTORE_FILE (so the release is signed), then run:
+      #   ./gradlew assembleRelease appDistributionUploadRelease
