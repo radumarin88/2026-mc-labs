@@ -4,7 +4,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
-    // Exercise 3: add the Firebase App Distribution plugin alias here (see docs/lab9.md).
+    alias(libs.plugins.firebase.appdistribution)
 }
 
 android {
@@ -60,9 +60,16 @@ kotlin {
     }
 }
 
-// Exercise 3 (Continuous DELIVERY): once you add the Firebase App Distribution plugin above, configure it
-// with a `firebaseAppDistributionDefault { }` block here (appId from FIREBASE_APP_ID, groups, artifactType).
-// See docs/lab9.md, Part 3 exercise 3 and Part 4.
+// Continuous DELIVERY (exercise 3): the Firebase App Distribution plugin registers `appDistributionUpload
+// Release`, which ships a built release to your testers (see docs/lab9.md). Applying the plugin is build-safe
+// with no Firebase project; only running the upload task needs an App ID + a service-account credential. Both
+// come from the environment so nothing secret is committed: FIREBASE_APP_ID, and GOOGLE_APPLICATION_CREDENTIALS
+// (a service-account JSON), which the plugin reads automatically.
+firebaseAppDistributionDefault {
+    appId = System.getenv("FIREBASE_APP_ID") ?: ""
+    groups = "testers"
+    artifactType = "APK"
+}
 
 dependencies {
     implementation(platform(libs.compose.bom))
@@ -99,4 +106,8 @@ dependencies {
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.work.testing)
+    // Compose UI test (the top of the pyramid): drives the real UI on a device/emulator.
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }

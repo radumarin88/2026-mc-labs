@@ -1,23 +1,81 @@
 package mobile.posts
 
-/*
- * Exercise 1. The missing UI test (the top of the pyramid). See docs/lab9.md, Part 2 "The gap" and
- * exercise 1.
- *
- * First add the Compose UI-test dependencies (see the guide): compose-ui-test-junit4 and
- * compose-ui-test-manifest, plus the compose BOM platform for androidTest.
- *
- * Then write a `@RunWith(AndroidJUnit4::class) class PostsScreenTest` with a
- * `@get:Rule val rule = createAndroidComposeRule<ComponentActivity>()`. PostsScreen is stateless, so
- * render it with a state and assert the UI:
- *   - success: rule.setContent { AppTheme { PostsScreen(state = PostsUiState(posts =
- *       listOf(Post(1, "A headline", "the body")), isLoading = false), onQueryChange = {},
- *       onShowBookmarkedOnlyChange = {}, onToggleBookmark = {}, onRetry = {}) } } then
- *       rule.onNodeWithText("A headline").assertIsDisplayed() (and the body);
- *   - error: state = PostsUiState(errorMessage = "Boom", isLoading = false); "Retry" is displayed and
- *       performClick() calls your onRetry (capture a Boolean);
- *   - save: a post is shown; performClick() on "Save" calls onToggleBookmark with the post's id.
- *
- * (Imports: androidx.compose.ui.test.*, androidx.compose.ui.test.junit4.v2.createAndroidComposeRule,
- * androidx.activity.ComponentActivity, androidx.test.ext.junit.runners.AndroidJUnit4, org.junit.*.)
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * A UI test: the top of the testing pyramid. It renders the real stateless PostsScreen with a given
+ * state on a device or emulator and checks what the user sees and what a tap reports. Because the
+ * screen is stateless (Lab 4), the test just passes a state in, no ViewModel, no Hilt, no network.
+ * Do not edit the test. Run: `./gradlew connectedDebugAndroidTest`.
  */
+@RunWith(AndroidJUnit4::class)
+class PostsScreenTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<ComponentActivity>()
+
+    private fun render(
+        state: PostsUiState,
+        onToggleBookmark: (Int) -> Unit = {},
+        onOpenPost: (Int) -> Unit = {},
+        onRetry: () -> Unit = {},
+    ) = rule.setContent {
+        AppTheme {
+            PostsScreen(
+                state = state,
+                onQueryChange = {},
+                onShowBookmarkedOnlyChange = {},
+                onToggleBookmark = onToggleBookmark,
+                onOpenPost = onOpenPost,
+                onRetry = onRetry,
+            )
+        }
+    }
+
+    @Test
+    fun success_state_shows_the_posts() {
+        render(PostsUiState(posts = listOf(Post(1, "A headline", "the body")), isLoading = false))
+        rule.onNodeWithText("A headline").assertIsDisplayed()
+        rule.onNodeWithText("the body").assertIsDisplayed()
+    }
+
+    @Test
+    fun error_state_shows_a_retry_that_reports_the_event() {
+        var retried = false
+        render(PostsUiState(errorMessage = "Boom", isLoading = false), onRetry = { retried = true })
+        rule.onNodeWithText("Retry").assertIsDisplayed()
+        rule.onNodeWithText("Retry").performClick()
+        assertEquals(true, retried)
+    }
+
+    @Test
+    fun tapping_save_reports_the_post_id() {
+        var toggled: Int? = null
+        render(
+            PostsUiState(posts = listOf(Post(7, "Save me", "body")), isLoading = false),
+            onToggleBookmark = { toggled = it },
+        )
+        rule.onNodeWithText("Save").performClick()
+        assertEquals(7, toggled)
+    }
+
+    @Test
+    fun tapping_a_row_opens_that_post() {
+        var opened: Int? = null
+        render(
+            PostsUiState(posts = listOf(Post(4, "Open me", "the body")), isLoading = false),
+            onOpenPost = { opened = it },
+        )
+        rule.onNodeWithText("Open me").performClick()
+        assertEquals(4, opened)
+    }
+}

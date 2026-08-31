@@ -1,5 +1,7 @@
-# Exercise 2. Continuous Integration for the Posts app. See docs/lab9.md, Part 2 "Anatomy of a
-# GitHub Actions workflow" and exercise 2. Fill in the steps of each job (the structure is scaffolded).
+# Continuous Integration for the Posts app (Lab 9).
+# GitHub runs this automatically on every push to main and on every pull request, so a change that
+# breaks a test or trips lint is caught before it merges. Action versions advance over time; these
+# are current as of Aug 2026.
 name: CI
 
 on:
@@ -8,42 +10,84 @@ on:
   pull_request:
 
 jobs:
-  # The fast gate: JVM unit tests and lint. No device; a few minutes.
+  # The fast gate: JVM unit tests and lint. Runs on every PR, no device needed, finishes in minutes.
   unit-tests:
     name: Unit tests and lint
     runs-on: ubuntu-latest
     steps:
-      # TODO: check out the code (actions/checkout), set up JDK 21 Temurin (actions/setup-java),
-      # set up Gradle (gradle/actions/setup-gradle), then run:
-      #   ./gradlew testDebugUnitTest
-      #   ./gradlew lintDebug
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: JVM unit tests
+        run: ./gradlew testDebugUnitTest
+      - name: Android lint
+        run: ./gradlew lintDebug
 
-  # The slower gate: instrumented tests on an emulator (a separate job so it does not hold up the fast one).
+  # The slower gate: instrumented tests on an emulator. A separate job so it does not hold up the fast one.
   instrumented-tests:
     name: Instrumented tests
     runs-on: ubuntu-latest
     steps:
-      # TODO: check out, JDK 21, Gradle, then run ./gradlew connectedDebugAndroidTest inside the
-      # reactivecircus/android-emulator-runner action (api-level: 35, arch: x86_64).
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Instrumented tests on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          script: ./gradlew connectedDebugAndroidTest
 
-  # Prove the app still builds in release mode (R8 / signing differ from debug). See docs/lab9.md Part 4.
+  # Prove the app still builds in release mode (R8/signing differ from debug; see docs/lab9.md Part 4).
+  # This build is unsigned here; signing would use encrypted repository secrets, which only you can add.
   release-build:
     name: Release build
     runs-on: ubuntu-latest
     steps:
-      # TODO: check out, JDK 21, Gradle, then run ./gradlew assembleRelease
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Assemble release
+        run: ./gradlew assembleRelease
 
-  # Exercise 3 (Continuous DELIVERY): on a push to main, ship the release to testers with the App
-  # Distribution Gradle task. Gate the upload on the FIREBASE_APP_ID secret so CI stays green until
-  # you set up a Firebase project. See docs/lab9.md, Part 3 exercise 3 and Part 4.
+  # Continuous DELIVERY: on a push to main, ship the release to testers with the App Distribution Gradle
+  # task. The upload step is gated on the FIREBASE_APP_ID secret, so the job stays green until you set up a
+  # Firebase project; add FIREBASE_APP_ID + FIREBASE_SERVICE_ACCOUNT and it distributes. See docs/lab9.md Part 4.
   distribute:
     name: Distribute to testers
     needs: release-build
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+      GOOGLE_APPLICATION_CREDENTIALS: ${{ github.workspace }}/service-account.json
     steps:
-      # TODO: put FIREBASE_APP_ID (from secrets) + a GOOGLE_APPLICATION_CREDENTIALS file path in the job env;
-      # check out, JDK 21, Gradle; then in ONE step guarded by `if: env.FIREBASE_APP_ID != ''` (and carrying the
-      # KEYSTORE_* signing secrets in its env), write the FIREBASE_SERVICE_ACCOUNT secret to that file, decode
-      # KEYSTORE_BASE64 to a file and export KEYSTORE_FILE (so the release is signed), then run:
-      #   ./gradlew assembleRelease appDistributionUploadRelease
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build a signed release and distribute it to testers
+        if: env.FIREBASE_APP_ID != ''
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}' > "$GOOGLE_APPLICATION_CREDENTIALS"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+          fi
+          ./gradlew assembleRelease appDistributionUploadRelease
